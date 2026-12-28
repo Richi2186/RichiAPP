@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Príjmy &amp; Výdaje — RichiAPP</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: #F6F8FA;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card {
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 280px;
+    }
+    .num-input {
+      width: 100%;
+      min-width: 82px;
+      padding: 0.35rem 0.5rem;
+      text-align: right;
+      font-size: 0.8125rem;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .num-input:focus {
+      outline: none;
+      background-color: #FFFFFF;
+      border-color: #0F766E;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+    .num-input::placeholder {
+      color: #CBD5E1;
+    }
+    /* Odstránenie šípok v number inputoch */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background-color: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+
+    <!-- Horná lišta aplikácie -->
+    <header class="card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="./index.html"
+           class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#1E3A5F] bg-slate-100 hover:bg-slate-200/70 px-3 py-2 rounded-lg transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          RichiAPP
+        </a>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Príjmy &amp; Výdaje
+            </h1>
+            <span id="saveIndicator" class="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200/70 transition-opacity duration-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+              Uložené
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Rodinný rozpočet, sporenie a OČR prehľad • Dáta sa ukladajú automaticky v prehliadači</p>
+        </div>
+      </div>
+
+      <!-- Ovládacie prvky: výber roka + záloha -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+          <label for="yearSelect" class="text-xs font-medium text-slate-500">Rok:</label>
+          <select id="yearSelect" class="bg-transparent text-sm font-semibold text-[#1E3A5F] focus:outline-none cursor-pointer pr-1"></select>
+        </div>
+
+        <button id="btnAddYear" type="button"
+                class="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-white bg-[#1E3A5F] hover:bg-[#162D4A] px-3 py-2 rounded-lg transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Nový rok
+        </button>
+
+        <button id="btnExport" type="button"
+                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg transition">
+          <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          Export JSON
+        </button>
+
+        <label for="importFile"
+               class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg transition cursor-pointer">
+          <svg class="w-4 h-4 text-[#1E3A5F]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12" />
+          </svg>
+          Import JSON
+        </label>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
+
+        <button id="btnReset2026" type="button"
+                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200 px-3 py-2 rounded-lg transition"
+                title="Obnoví pôvodné archívne dáta pre rok 2026">
+          Obnoviť 2026
+        </button>
+      </div>
+    </header>
+
+    <!-- Notifikačná lišta (namiesto alert) -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5">
+      <span id="toastIcon" class="w-2 h-2 rounded-full bg-teal-400 shrink-0"></span>
+      <span id="toastText"></span>
+    </div>
+
+    <!-- Potvrdzovací modál (namiesto confirm) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="card max-w-sm w-full p-6 space-y-4">
+        <h3 id="confirmTitle" class="text-base font-semibold text-slate-900">Potvrdenie akcie</h3>
+        <p id="confirmMessage" class="text-sm text-slate-600"></p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="confirmCancel" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Zrušiť</button>
+          <button id="confirmOk" type="button" class="px-3.5 py-2 text-sm font-medium text-white bg-[#0F766E] hover:bg-teal-800 rounded-lg transition">Potvrdiť</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI karty (4 v riadku) -->
+    <section aria-label="Kľúčové ukazovatele" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="card p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Príjem spolu</span>
+          <span class="w-8 h-8 rounded-lg bg-teal-50 text-[#0F766E] flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m0-16l-4 4m4-4l4 4" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiIncomeTotal" class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">—</p>
+          <p id="kpiIncomeAvg" class="text-xs text-slate-500 mt-1 tabular-nums">Priemer: —</p>
+        </div>
+      </div>
+
+      <div class="card p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Výdaje</span>
+          <span class="w-8 h-8 rounded-lg bg-orange-50 text-[#C2410C] flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 20V4m0 16l4-4m-4 4l-4-4" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiExpenseTotal" class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">—</p>
+          <p id="kpiExpenseAvg" class="text-xs text-slate-500 mt-1 tabular-nums">Priemer: —</p>
+        </div>
+      </div>
+
+      <div class="card p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sporiaci účet</span>
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-[#1E3A5F] flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiSavingsTotal" class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">—</p>
+          <p id="kpiSavingsAvg" class="text-xs text-slate-500 mt-1 tabular-nums">Priemer: —</p>
+        </div>
+      </div>
+
+      <div class="card p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Miera sporenia</span>
+          <span class="w-8 h-8 rounded-lg bg-teal-50 text-[#0F766E] flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiSavingsRate" class="text-2xl font-bold tracking-tight text-[#0F766E] tabular-nums">—</p>
+          <p id="kpiFilledMonths" class="text-xs text-slate-500 mt-1 tabular-nums">Vyplnené mesiace: 0 / 12</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2x2 mriežka grafov -->
+    <section aria-label="Interaktívne grafy" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Graf 1 -->
+      <div class="card p-5 flex flex-col">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Príjmy vs. Výdaje</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Mesačné porovnanie celkového príjmu a výdajov v €</p>
+          </div>
+          <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">Stĺpcový graf</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="incomeExpenseChart"></canvas>
+          <div class="chart-empty hidden absolute inset-0 flex items-center justify-center bg-white/95 rounded-lg border border-dashed border-slate-200 px-6 text-center">
+            <p class="text-sm text-slate-500">Doplňte prvý mesiac v tabuľke nižšie a graf sa zobrazí.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graf 2 -->
+      <div class="card p-5 flex flex-col">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Štruktúra príjmov</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Richard, Lucka, Alimenty a Rod. prídavky</p>
+          </div>
+          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
+            <button id="btnAbs" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition">€</button>
+            <button id="btnPct" type="button" class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition">100 %</button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="incomeStructureChart"></canvas>
+          <div class="chart-empty hidden absolute inset-0 flex items-center justify-center bg-white/95 rounded-lg border border-dashed border-slate-200 px-6 text-center">
+            <p class="text-sm text-slate-500">Doplňte prvý mesiac v tabuľke nižšie a graf sa zobrazí.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graf 3 -->
+      <div class="card p-5 flex flex-col">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Sporenie a miera odkladania</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Vklady na sporiaci účet (€) a % z mesačného príjmu</p>
+          </div>
+          <span class="text-[11px] font-medium text-[#0F766E] bg-teal-50 border border-teal-200/60 px-2.5 py-1 rounded-full">Kombo graf</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="savingsChart"></canvas>
+          <div class="chart-empty hidden absolute inset-0 flex items-center justify-center bg-white/95 rounded-lg border border-dashed border-slate-200 px-6 text-center">
+            <p class="text-sm text-slate-500">Doplňte prvý mesiac v tabuľke nižšie a graf sa zobrazí.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graf 4 -->
+      <div class="card p-5 flex flex-col">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Mesačný rozpočet vs. Zostatok</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Porovnanie mesačného rozpočtu a reálneho zostatku</p>
+          </div>
+          <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">Čiarový graf</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="budgetBalanceChart"></canvas>
+          <div class="chart-empty hidden absolute inset-0 flex items-center justify-center bg-white/95 rounded-lg border border-dashed border-slate-200 px-6 text-center">
+            <p class="text-sm text-slate-500">Doplňte prvý mesiac v tabuľke nižšie a graf sa zobrazí.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editovateľná mesačná tabuľka -->
+    <section aria-label="Editovateľná mesačná tabuľka" class="card overflow-hidden">
+      <div class="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Mesačná tabuľka — <span id="tableYearLabel">2026</span></h2>
+          <p class="text-xs text-slate-500 mt-0.5">Kliknite do ľubovoľného poľa a upravte sumu. Grafy, KPI aj zostatok sa prepočítajú okamžite.</p>
+        </div>
+        <span class="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg self-start sm:self-auto">
+          Zostatok = Príjem spolu − Výdaje − Mes. rozpočet
+        </span>
+      </div>
+
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-3 font-semibold whitespace-nowrap">Mesiac</th>
+              <th class="px-2 py-3 font-semibold text-right whitespace-nowrap">Richard (€)</th>
+              <th class="px-2 py-3 font-semibold text-right whitespace-nowrap">Lucka (€)</th>
+              <th class="px-2 py-3 font-semibold text-right whitespace-nowrap">Alimenty (€)</th>
+              <th class="px-2 py-3 font-semibold text-right whitespace-nowrap">Prídavky (€)</th>
+              <th class="px-2 py-3 font-semibold text-right whitespace-nowrap text-[#C2410C]">Výdaje (€)</th>
+              <th class="px-2 py-3 font-semibold text-right whitespace-nowrap">Rozpočet (€)</th>
+              <th class="px-2 py-3 font-semibold text-right whitespace-nowrap text-[#1E3A5F]">Sporiaci účet (€)</th>
+              <th class="px-3 py-3 font-semibold text-right whitespace-nowrap text-[#0F766E] bg-teal-50/50">Príjem spolu</th>
+              <th class="px-3 py-3 font-semibold text-right whitespace-nowrap bg-slate-100/70">Zostatok</th>
+              <th class="px-4 py-3 font-semibold text-right whitespace-nowrap bg-slate-100/70">% na SÚ</th>
+            </tr>
+          </thead>
+          <tbody id="editTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          <tfoot id="editTableFoot" class="bg-slate-50 border-t-2 border-slate-200 tabular-nums text-xs sm:text-sm"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Karta OČR prehľad -->
+    <section aria-label="Prehľad OČR">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-semibold text-slate-900">OČR prehľad — <span id="ocrYearLabel">2026</span></h2>
+        <span class="text-xs text-slate-500">Základ / Dávka (pridať alebo vymazať)</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Lucka OČR -->
+        <div class="card p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-[#1E3A5F]/10 text-[#1E3A5F] font-bold text-xs flex items-center justify-center">L</span>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Lucka OČR</h3>
+                <p id="ocrLuckaCount" class="text-xs text-slate-500">0 záznamov</p>
+              </div>
+            </div>
+            <span id="ocrLuckaTotal" class="text-xs font-medium text-slate-600 tabular-nums">Dávka spolu: 0,00 €</span>
+          </div>
+          <div id="ocrLuckaList" class="divide-y divide-slate-100 text-sm"></div>
+          <form id="formOcrLucka" class="grid grid-cols-12 gap-2 pt-2 border-t border-slate-100">
+            <select name="month" class="col-span-5 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 focus:outline-none focus:border-[#0F766E]"></select>
+            <input name="val1" type="number" step="0.01" placeholder="Suma 1 (€)" required class="col-span-3 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-right focus:outline-none focus:border-[#0F766E]" />
+            <input name="val2" type="number" step="0.01" placeholder="Suma 2 (€)" required class="col-span-3 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-right focus:outline-none focus:border-[#0F766E]" />
+            <button type="submit" class="col-span-1 bg-[#1E3A5F] hover:bg-[#162D4A] text-white rounded-lg text-sm font-bold flex items-center justify-center transition" title="Pridať záznam">+</button>
+          </form>
+        </div>
+
+        <!-- Richard OČR -->
+        <div class="card p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-teal-50 text-[#0F766E] font-bold text-xs flex items-center justify-center">R</span>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Richard OČR</h3>
+                <p id="ocrRichardCount" class="text-xs text-slate-500">0 záznamov</p>
+              </div>
+            </div>
+            <span id="ocrRichardTotal" class="text-xs font-medium text-slate-600 tabular-nums">Dávka spolu: 0,00 €</span>
+          </div>
+          <div id="ocrRichardList" class="divide-y divide-slate-100 text-sm"></div>
+          <form id="formOcrRichard" class="grid grid-cols-12 gap-2 pt-2 border-t border-slate-100">
+            <select name="month" class="col-span-5 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 focus:outline-none focus:border-[#0F766E]"></select>
+            <input name="val1" type="number" step="0.01" placeholder="Suma 1 (€)" required class="col-span-3 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-right focus:outline-none focus:border-[#0F766E]" />
+            <input name="val2" type="number" step="0.01" placeholder="Suma 2 (€)" required class="col-span-3 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-right focus:outline-none focus:border-[#0F766E]" />
+            <button type="submit" class="col-span-1 bg-[#0F766E] hover:bg-teal-800 text-white rounded-lg text-sm font-bold flex items-center justify-center transition" title="Pridať záznam">+</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 pb-4">
+      Príjmy &amp; Výdaje &bull; RichiAPP &bull; Dáta sú uložené lokálne v tomto zariadení (nezabudnite občas na Export JSON)
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'richiapp_financie_data_v1';
+    const MONTH_NAMES = [
+      'Január', 'Február', 'Marec', 'Apríl', 'Máj', 'Jún',
+      'Júl', 'August', 'September', 'Október', 'November', 'December'
+    ];
+    const MONTH_SHORT = MONTH_NAMES.map(m => m.slice(0, 3));
+
+    const PALETTE = {
+      teal: '#0F766E',
+      navy: '#1E3A5F',
+      terracotta: '#C2410C',
+      gray: '#94A3B8',
+      lightBlue: '#38BDF8',
+      grid: '#F1F5F9'
+    };
+
+    // Predvolený archívny rok 2026 s presnými dátami
+    function getSeed2026() {
+      return {
+        months: [
+          { month: 'Január',    richard: 2099.09, lucka: 1740.47, alimenty: 300, pridavky: 180, vydaje: 1570.63, rozpocet: 1800, su: 900  },
+          { month: 'Február',   richard: 2733.71, lucka: 1725.98, alimenty: 300, pridavky: 180, vydaje: 1508.13, rozpocet: 1700, su: 1650 },
+          { month: 'Marec',     richard: 1602.60, lucka: 1542.24, alimenty: 300, pridavky: 180, vydaje: 1409.34, rozpocet: 1100, su: 1000 },
+          { month: 'Apríl',     richard: 1836.38, lucka: 1675.42, alimenty: 300, pridavky: 180, vydaje: 1421.11, rozpocet: 1750, su: 800  },
+          { month: 'Máj',       richard: 1639.15, lucka: 1807.48, alimenty: 300, pridavky: 180, vydaje: 1596.34, rozpocet: 1200, su: 1000 },
+          { month: 'Jún',       richard: 2035.25, lucka: 1648.73, alimenty: 300, pridavky: 180, vydaje: 1617.28, rozpocet: 1300, su: 1020 },
+          { month: 'Júl',       richard: 1949.89, lucka: 1646.53, alimenty: 300, pridavky: 180, vydaje: 1552.44, rozpocet: 1200, su: 1000 },
+          { month: 'August',    richard: 1575.72, lucka: 1600.45, alimenty: 300, pridavky: 180, vydaje: 1699.12, rozpocet: 1200, su: 800  },
+          { month: 'September', richard: 2075.92, lucka: 1439.14, alimenty: 300, pridavky: 180, vydaje: 1912.40, rozpocet: 1700, su: 500  },
+          { month: 'Október',   richard: 2065.87, lucka: 1490.30, alimenty: 300, pridavky: 290, vydaje: 1161.96, rozpocet: 1800, su: 1100 },
+          { month: 'November',  richard: 1687.44, lucka: 1575.11, alimenty: 300, pridavky: 180, vydaje: 1413.50, rozpocet: 1700, su: 550  },
+          { month: 'December',  richard: 2323.68, lucka: 1863.96, alimenty: 300, pridavky: 180, vydaje: 1461.18, rozpocet: 1200, su: 1800 }
+        ],
+        ocr: {
+          lucka: [
+            { month: 'Január',    val1: 1451.47, val2: 289.00 },
+            { month: 'Február',   val1: 1565.38, val2: 160.60 },
+            { month: 'August',    val1: 1349.65, val2: 250.80 },
+            { month: 'September', val1: 1000.24, val2: 438.90 }
+          ],
+          richard: [
+            { month: 'August', val1: 1153.32, val2: 422.40 }
+          ]
+        }
+      };
+    }
+
+    // Prázdna šablóna pre nové roky (2027, 2028, 2029, 2030, ...)
+    function createEmptyYearData() {
+      return {
+        months: MONTH_NAMES.map(name => ({
+          month: name,
+          richard: null,
+          lucka: null,
+          alimenty: 300,
+          pridavky: 180,
+          vydaje: null,
+          rozpocet: null,
+          su: null
+        })),
+        ocr: {
+          lucka: [],
+          richard: []
+        }
+      };
+    }
+
+    function createInitialStore() {
+      return {
+        '2026': getSeed2026(),
+        '2027': createEmptyYearData(),
+        '2028': createEmptyYearData(),
+        '2029': createEmptyYearData(),
+        '2030': createEmptyYearData()
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialStore();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Object.keys(parsed).length === 0) {
+          return createInitialStore();
+        }
+        return parsed;
+      } catch (e) {
+        return createInitialStore();
+      }
+    }
+
+    let store = loadStore();
+    let currentYear = store['2026'] ? '2026' : Object.keys(store).sort()[0];
+    let structureMode = 'abs'; // 'abs' | 'pct'
+    let saveTimer = null;
+
+    // Formátovanie
+    const eurFmt = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const eurShortFmt = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    const pctFmt = (v) => v.toFixed(2).replace('.', ',') + ' %';
+
+    function isNum(v) {
+      return typeof v === 'number' && !Number.isNaN(v);
+    }
+
+    function isMonthActive(row) {
+      return isNum(row.richard) || isNum(row.lucka) || isNum(row.vydaje) || isNum(row.su);
+    }
+
+    function calcRowMetrics(row) {
+      const active = isMonthActive(row);
+      const prijem = active
+        ? (row.richard || 0) + (row.lucka || 0) + (row.alimenty || 0) + (row.pridavky || 0)
+        : null;
+      const zostatok = (prijem !== null && isNum(row.vydaje))
+        ? prijem - row.vydaje - (isNum(row.rozpocet) ? row.rozpocet : 0)
+        : null;
+      const pctSu = (prijem !== null && prijem > 0 && isNum(row.su))
+        ? (row.su / prijem) * 100
+        : null;
+      return { active, prijem, zostatok, pctSu };
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        const indicator = document.getElementById('saveIndicator');
+        indicator.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span> Uložené';
+        indicator.classList.remove('opacity-60');
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          indicator.classList.add('opacity-75');
+        }, 1200);
+      } catch (e) {
+        showToast('Nepodarilo sa uložiť do localStorage.', true);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(text, isError = false) {
+      const banner = document.getElementById('toastBanner');
+      const icon = document.getElementById('toastIcon');
+      document.getElementById('toastText').textContent = text;
+      icon.className = 'w-2 h-2 rounded-full shrink-0 ' + (isError ? 'bg-orange-400' : 'bg-teal-400');
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 2800);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        document.getElementById('confirmOk').onclick = null;
+        document.getElementById('confirmCancel').onclick = null;
+      };
+      document.getElementById('confirmOk').onclick = () => { cleanup(); onConfirm(); };
+      document.getElementById('confirmCancel').onclick = cleanup;
+    }
+
+    // Chart.js globálne nastavenia
+    Chart.defaults.font.family = "'Inter', 'Segoe UI', system-ui, sans-serif";
+    Chart.defaults.color = '#64748B';
+    Chart.defaults.plugins.tooltip.backgroundColor = '#0F172A';
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.boxWidth = 8;
+    Chart.defaults.plugins.legend.labels.boxHeight = 8;
+
+    let charts = {};
+
+    function initCharts() {
+      charts.incomeExpense = new Chart(document.getElementById('incomeExpenseChart'), {
+        type: 'bar',
+        data: {
+          labels: MONTH_SHORT,
+          datasets: [
+            { label: 'Príjem spolu', data: [], backgroundColor: PALETTE.teal, borderRadius: 5, maxBarThickness: 18 },
+            { label: 'Výdaje', data: [], backgroundColor: PALETTE.terracotta, borderRadius: 5, maxBarThickness: 18 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', align: 'end' },
+            tooltip: {
+              callbacks: {
+                title: (items) => MONTH_NAMES[items[0].dataIndex] + ' ' + currentYear,
+                label: (ctx) => ctx.parsed.y === null ? '' : ` ${ctx.dataset.label}: ${eurFmt.format(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: PALETTE.grid }, border: { display: false }, ticks: { callback: (v) => eurShortFmt.format(v) } }
+          }
+        }
+      });
+
+      charts.structure = new Chart(document.getElementById('incomeStructureChart'), {
+        type: 'bar',
+        data: { labels: MONTH_SHORT, datasets: [] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', align: 'end' },
+            tooltip: {
+              callbacks: {
+                title: (items) => MONTH_NAMES[items[0].dataIndex] + ' ' + currentYear,
+                label: (ctx) => {
+                  if (ctx.parsed.y === null) return '';
+                  return structureMode === 'pct'
+                    ? ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1).replace('.', ',')} %`
+                    : ` ${ctx.dataset.label}: ${eurFmt.format(ctx.parsed.y)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              grid: { color: PALETTE.grid },
+              border: { display: false },
+              ticks: { callback: (v) => structureMode === 'pct' ? v + ' %' : eurShortFmt.format(v) }
+            }
+          }
+        }
+      });
+
+      charts.savings = new Chart(document.getElementById('savingsChart'), {
+        type: 'bar',
+        data: {
+          labels: MONTH_SHORT,
+          datasets: [
+            { type: 'bar', label: 'Sporiaci účet (€)', data: [], backgroundColor: PALETTE.navy, borderRadius: 5, maxBarThickness: 22, yAxisID: 'y' },
+            { type: 'line', label: '% z príjmu na SÚ', data: [], borderColor: PALETTE.teal, backgroundColor: PALETTE.teal, borderWidth: 2.5, pointRadius: 3.5, tension: 0.35, spanGaps: false, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', align: 'end' },
+            tooltip: {
+              callbacks: {
+                title: (items) => MONTH_NAMES[items[0].dataIndex] + ' ' + currentYear,
+                label: (ctx) => {
+                  if (ctx.parsed.y === null) return '';
+                  return ctx.dataset.yAxisID === 'y1'
+                    ? ` ${ctx.dataset.label}: ${pctFmt(ctx.parsed.y)}`
+                    : ` ${ctx.dataset.label}: ${eurFmt.format(ctx.parsed.y)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: { type: 'linear', position: 'left', beginAtZero: true, grid: { color: PALETTE.grid }, border: { display: false }, ticks: { callback: (v) => eurShortFmt.format(v) } },
+            y1: { type: 'linear', position: 'right', beginAtZero: true, max: 45, grid: { drawOnChartArea: false }, border: { display: false }, ticks: { callback: (v) => v + ' %' } }
+          }
+        }
+      });
+
+      charts.budget = new Chart(document.getElementById('budgetBalanceChart'), {
+        type: 'line',
+        data: {
+          labels: MONTH_SHORT,
+          datasets: [
+            { label: 'Mes. rozpočet', data: [], borderColor: PALETTE.navy, borderWidth: 2.5, borderDash: [5, 4], pointRadius: 3.5, tension: 0.3, spanGaps: false, fill: false },
+            { label: 'Zostatok', data: [], borderColor: PALETTE.teal, backgroundColor: 'rgba(15, 118, 110, 0.10)', borderWidth: 2.5, pointRadius: 4, tension: 0.3, spanGaps: false, fill: true }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', align: 'end' },
+            tooltip: {
+              callbacks: {
+                title: (items) => MONTH_NAMES[items[0].dataIndex] + ' ' + currentYear,
+                label: (ctx) => ctx.parsed.y === null ? '' : ` ${ctx.dataset.label}: ${eurFmt.format(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, grid: { color: PALETTE.grid }, border: { display: false }, ticks: { callback: (v) => eurShortFmt.format(v) } }
+          }
+        }
+      });
+    }
+
+    function updateKPIsAndCharts() {
+      const yearData = store[currentYear];
+      const rows = yearData.months;
+      const metrics = rows.map(calcRowMetrics);
+
+      const filledIndices = metrics.map((m, i) => m.active ? i : -1).filter(i => i >= 0);
+      const count = filledIndices.length;
+
+      let sumIncome = 0, sumExpense = 0, sumSu = 0;
+      let cntExpense = 0, cntSu = 0;
+
+      filledIndices.forEach(i => {
+        sumIncome += metrics[i].prijem || 0;
+        if (isNum(rows[i].vydaje)) { sumExpense += rows[i].vydaje; cntExpense++; }
+        if (isNum(rows[i].su)) { sumSu += rows[i].su; cntSu++; }
+      });
+
+      const pctRate = sumIncome > 0 && cntSu > 0 ? (sumSu / sumIncome) * 100 : null;
+
+      document.getElementById('kpiIncomeTotal').textContent = count > 0 ? eurFmt.format(sumIncome) : '—';
+      document.getElementById('kpiIncomeAvg').textContent = count > 0 ? `Priemer: ${eurFmt.format(sumIncome / count)} / mes.` : 'Priemer: —';
+
+      document.getElementById('kpiExpenseTotal').textContent = cntExpense > 0 ? eurFmt.format(sumExpense) : '—';
+      document.getElementById('kpiExpenseAvg').textContent = cntExpense > 0 ? `Priemer: ${eurFmt.format(sumExpense / cntExpense)} / mes.` : 'Priemer: —';
+
+      document.getElementById('kpiSavingsTotal').textContent = cntSu > 0 ? eurFmt.format(sumSu) : '—';
+      document.getElementById('kpiSavingsAvg').textContent = cntSu > 0 ? `Priemer: ${eurFmt.format(sumSu / cntSu)} / mes.` : 'Priemer: —';
+
+      document.getElementById('kpiSavingsRate').textContent = pctRate !== null ? pctFmt(pctRate) : '—';
+      document.getElementById('kpiFilledMonths').textContent = `Vyplnené mesiace: ${count} / 12`;
+
+      // Zobrazenie/skrytie prázdneho stavu v grafoch
+      document.querySelectorAll('.chart-empty').forEach(el => {
+        el.classList.toggle('hidden', count > 0);
+      });
+
+      // Aktualizácia Grafu 1
+      charts.incomeExpense.data.datasets[0].data = metrics.map(m => m.prijem);
+      charts.incomeExpense.data.datasets[1].data = rows.map((r, i) => metrics[i].active ? r.vydaje : null);
+      charts.incomeExpense.update();
+
+      // Aktualizácia Grafu 2
+      const valOrNull = (val, i) => {
+        if (!metrics[i].active) return null;
+        const num = val || 0;
+        if (structureMode === 'pct') {
+          return metrics[i].prijem > 0 ? Number(((num / metrics[i].prijem) * 100).toFixed(2)) : 0;
+        }
+        return num;
+      };
+      charts.structure.data.datasets = [
+        { label: 'Richard', data: rows.map((r, i) => valOrNull(r.richard, i)), backgroundColor: PALETTE.teal, maxBarThickness: 26 },
+        { label: 'Lucka', data: rows.map((r, i) => valOrNull(r.lucka, i)), backgroundColor: PALETTE.navy, maxBarThickness: 26 },
+        { label: 'Alimenty', data: rows.map((r, i) => valOrNull(r.alimenty, i)), backgroundColor: PALETTE.gray, maxBarThickness: 26 },
+        { label: 'Rod. prídavky', data: rows.map((r, i) => valOrNull(r.pridavky, i)), backgroundColor: PALETTE.lightBlue, borderRadius: { topLeft: 4, topRight: 4 }, maxBarThickness: 26 }
+      ];
+      charts.structure.options.scales.y.max = structureMode === 'pct' ? 100 : undefined;
+      charts.structure.update();
+
+      // Aktualizácia Grafu 3
+      charts.savings.data.datasets[0].data = rows.map((r, i) => metrics[i].active ? r.su : null);
+      charts.savings.data.datasets[1].data = metrics.map(m => m.pctSu !== null ? Number(m.pctSu.toFixed(2)) : null);
+      charts.savings.update();
+
+      // Aktualizácia Grafu 4
+      charts.budget.data.datasets[0].data = rows.map((r, i) => metrics[i].active ? r.rozpocet : null);
+      charts.budget.data.datasets[1].data = metrics.map(m => m.zostatok);
+      charts.budget.update();
+    }
+
+    function updateTableFooter() {
+      const rows = store[currentYear].months;
+      const metrics = rows.map(calcRowMetrics);
+      const activeRows = rows.filter((_, i) => metrics[i].active);
+      const activeCount = activeRows.length;
+
+      const sumField = (key) => activeRows.reduce((acc, r) => acc + (isNum(r[key]) ? r[key] : 0), 0);
+      const sumPrijem = metrics.reduce((acc, m) => acc + (m.prijem || 0), 0);
+      const sumZostatok = metrics.reduce((acc, m) => acc + (m.zostatok || 0), 0);
+      const sumSu = sumField('su');
+      const avgPct = sumPrijem > 0 && activeCount > 0 ? (sumSu / sumPrijem) * 100 : null;
+
+      const div = (val) => activeCount > 0 ? eurFmt.format(val / activeCount) : '—';
+      const fmtSum = (val) => activeCount > 0 ? eurFmt.format(val) : '—';
+
+      document.getElementById('editTableFoot').innerHTML = `
+        <tr class="font-semibold text-slate-900">
+          <td class="px-4 py-2.5 whitespace-nowrap">Celkom (${activeCount} mes.)</td>
+          <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtSum(sumField('richard'))}</td>
+          <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtSum(sumField('lucka'))}</td>
+          <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtSum(sumField('alimenty'))}</td>
+          <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtSum(sumField('pridavky'))}</td>
+          <td class="px-2 py-2.5 text-right text-[#C2410C] whitespace-nowrap">${fmtSum(sumField('vydaje'))}</td>
+          <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtSum(sumField('rozpocet'))}</td>
+          <td class="px-2 py-2.5 text-right text-[#1E3A5F] whitespace-nowrap">${fmtSum(sumSu)}</td>
+          <td class="px-3 py-2.5 text-right text-[#0F766E] bg-teal-50/50 whitespace-nowrap">${fmtSum(sumPrijem)}</td>
+          <td class="px-3 py-2.5 text-right bg-slate-100/70 whitespace-nowrap">${fmtSum(sumZostatok)}</td>
+          <td class="px-4 py-2.5 text-right bg-slate-100/70 whitespace-nowrap">${avgPct !== null ? pctFmt(avgPct) : '—'}</td>
+        </tr>
+        <tr class="text-slate-600 font-medium border-t border-slate-200/70">
+          <td class="px-4 py-2 whitespace-nowrap">Priemer / mes.</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap">${div(sumField('richard'))}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap">${div(sumField('lucka'))}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap">${div(sumField('alimenty'))}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap">${div(sumField('pridavky'))}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap">${div(sumField('vydaje'))}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap">${div(sumField('rozpocet'))}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap">${div(sumSu)}</td>
+          <td class="px-3 py-2 text-right bg-teal-50/30 whitespace-nowrap">${div(sumPrijem)}</td>
+          <td class="px-3 py-2 text-right bg-slate-100/40 whitespace-nowrap">${div(sumZostatok)}</td>
+          <td class="px-4 py-2 text-right bg-slate-100/40 whitespace-nowrap">${avgPct !== null ? pctFmt(avgPct) : '—'}</td>
+        </tr>
+      `;
+    }
+
+    function renderTable() {
+      document.getElementById('tableYearLabel').textContent = currentYear;
+      const tbody = document.getElementById('editTableBody');
+      const rows = store[currentYear].months;
+
+      const inputCell = (idx, field, val) => `
+        <td class="px-1.5 py-2">
+          <input type="number" step="0.01" placeholder="—"
+                 data-idx="${idx}" data-field="${field}"
+                 value="${isNum(val) ? val : ''}"
+                 class="num-input tabular-nums" />
+        </td>
+      `;
+
+      tbody.innerHTML = rows.map((r, i) => {
+        const m = calcRowMetrics(r);
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors" data-row="${i}">
+            <td class="px-4 py-2 font-medium text-slate-900 whitespace-nowrap">${r.month}</td>
+            ${inputCell(i, 'richard', r.richard)}
+            ${inputCell(i, 'lucka', r.lucka)}
+            ${inputCell(i, 'alimenty', r.alimenty)}
+            ${inputCell(i, 'pridavky', r.pridavky)}
+            ${inputCell(i, 'vydaje', r.vydaje)}
+            ${inputCell(i, 'rozpocet', r.rozpocet)}
+            ${inputCell(i, 'su', r.su)}
+            <td class="px-3 py-2 text-right font-semibold text-[#0F766E] bg-teal-50/30 whitespace-nowrap calc-prijem">${m.prijem !== null ? eurFmt.format(m.prijem) : '—'}</td>
+            <td class="px-3 py-2 text-right font-medium ${m.zostatok !== null && m.zostatok < 0 ? 'text-[#C2410C]' : 'text-slate-800'} bg-slate-50/70 whitespace-nowrap calc-zostatok">${m.zostatok !== null ? eurFmt.format(m.zostatok) : '—'}</td>
+            <td class="px-4 py-2 text-right bg-slate-50/70 whitespace-nowrap calc-pct">${m.pctSu !== null ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${m.pctSu >= 25 ? 'bg-teal-50 text-[#0F766E]' : 'bg-slate-200/70 text-slate-700'}">${pctFmt(m.pctSu)}</span>` : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.num-input').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          const raw = e.target.value.trim();
+          store[currentYear].months[idx][field] = raw === '' ? null : Number(raw);
+
+          // Okamžitý prepočet iba daného riadku bez straty fokusu
+          const row = store[currentYear].months[idx];
+          const m = calcRowMetrics(row);
+          const tr = tbody.querySelector(`tr[data-row="${idx}"]`);
+          tr.querySelector('.calc-prijem').textContent = m.prijem !== null ? eurFmt.format(m.prijem) : '—';
+          const zosCell = tr.querySelector('.calc-zostatok');
+          zosCell.textContent = m.zostatok !== null ? eurFmt.format(m.zostatok) : '—';
+          zosCell.className = `px-3 py-2 text-right font-medium ${m.zostatok !== null && m.zostatok < 0 ? 'text-[#C2410C]' : 'text-slate-800'} bg-slate-50/70 whitespace-nowrap calc-zostatok`;
+          tr.querySelector('.calc-pct').innerHTML = m.pctSu !== null
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${m.pctSu >= 25 ? 'bg-teal-50 text-[#0F766E]' : 'bg-slate-200/70 text-slate-700'}">${pctFmt(m.pctSu)}</span>`
+            : '—';
+
+          saveStore();
+          updateTableFooter();
+          updateKPIsAndCharts();
+        });
+      });
+
+      updateTableFooter();
+    }
+
+    function renderOCR() {
+      document.getElementById('ocrYearLabel').textContent = currentYear;
+      const ocr = store[currentYear].ocr || { lucka: [], richard: [] };
+
+      const renderList = (personKey, listId, countId, totalId) => {
+        const items = ocr[personKey] || [];
+        const total = items.reduce((acc, it) => acc + (Number(it.val2) || 0), 0);
+        document.getElementById(countId).textContent = `${items.length} ${items.length === 1 ? 'záznam' : (items.length >= 2 && items.length <= 4 ? 'záznamy' : 'záznamov')}`;
+        document.getElementById(totalId).textContent = `Dávka spolu: ${eurFmt.format(total)}`;
+
+        const container = document.getElementById(listId);
+        if (items.length === 0) {
+          container.innerHTML = `<p class="text-xs text-slate-400 py-3">Pre rok ${currentYear} zatiaľ žiadne záznamy OČR.</p>`;
+          return;
+        }
+        container.innerHTML = items.map((it, idx) => `
+          <div class="py-2 flex items-center justify-between gap-2">
+            <span class="font-medium text-slate-700">${it.month}</span>
+            <div class="flex items-center gap-3 tabular-nums">
+              <span class="text-slate-900">${eurFmt.format(it.val1)} <span class="text-slate-300">/</span> <span class="font-semibold text-[#0F766E]">${eurFmt.format(it.val2)}</span></span>
+              <button type="button" data-person="${personKey}" data-idx="${idx}" class="btn-del-ocr text-slate-400 hover:text-[#C2410C] transition" title="Vymazať záznam">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.btn-del-ocr').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.person;
+            const i = Number(btn.dataset.idx);
+            store[currentYear].ocr[p].splice(i, 1);
+            saveStore();
+            renderOCR();
+            showToast('Záznam OČR bol vymazaný.');
+          });
+        });
+      };
+
+      renderList('lucka', 'ocrLuckaList', 'ocrLuckaCount', 'ocrLuckaTotal');
+      renderList('richard', 'ocrRichardList', 'ocrRichardCount', 'ocrRichardTotal');
+    }
+
+    function renderYearSelect() {
+      const sel = document.getElementById('yearSelect');
+      const years = Object.keys(store).sort();
+      sel.innerHTML = years.map(y => `<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y}</option>`).join('');
+    }
+
+    function renderAll() {
+      renderYearSelect();
+      renderTable();
+      renderOCR();
+      updateKPIsAndCharts();
+    }
+
+    // Naplnenie selectov mesiacov pre OČR formuláre
+    document.querySelectorAll('#formOcrLucka select[name="month"], #formOcrRichard select[name="month"]').forEach(sel => {
+      sel.innerHTML = MONTH_NAMES.map(m => `<option value="${m}">${m}</option>`).join('');
+    });
+
+    // Udalosti pre OČR formuláre
+    function attachOcrForm(formId, personKey) {
+      document.getElementById(formId).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const month = fd.get('month');
+        const val1 = Number(fd.get('val1'));
+        const val2 = Number(fd.get('val2'));
+        if (Number.isNaN(val1) || Number.isNaN(val2)) return;
+        if (!store[currentYear].ocr) store[currentYear].ocr = { lucka: [], richard: [] };
+        store[currentYear].ocr[personKey].push({ month, val1, val2 });
+        saveStore();
+        renderOCR();
+        e.target.reset();
+        showToast('Záznam OČR pridaný.');
+      });
+    }
+    attachOcrForm('formOcrLucka', 'lucka');
+    attachOcrForm('formOcrRichard', 'richard');
+
+    // Prepínač roka
+    document.getElementById('yearSelect').addEventListener('change', (e) => {
+      currentYear = e.target.value;
+      renderAll();
+    });
+
+    // Pridať ďalší rok (napr. 2031, 2032, ...)
+    document.getElementById('btnAddYear').addEventListener('click', () => {
+      const numericYears = Object.keys(store).map(Number).filter(n => !Number.isNaN(n));
+      const nextYear = String((numericYears.length ? Math.max(...numericYears) : 2026) + 1);
+      store[nextYear] = createEmptyYearData();
+      currentYear = nextYear;
+      saveStore();
+      renderAll();
+      showToast(`Vytvorený nový prázdny rok ${nextYear}.`);
+    });
+
+    // Prepínač štruktúry príjmov € / 100 %
+    const btnAbs = document.getElementById('btnAbs');
+    const btnPct = document.getElementById('btnPct');
+    btnAbs.addEventListener('click', () => {
+      structureMode = 'abs';
+      btnAbs.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
+      btnPct.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+      updateKPIsAndCharts();
+    });
+    btnPct.addEventListener('click', () => {
+      structureMode = 'pct';
+      btnPct.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
+      btnAbs.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+      updateKPIsAndCharts();
+    });
+
+    // Export JSON
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `richiapp-financie-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Záloha JSON bola stiahnutá.');
+    });
+
+    // Import JSON
+    document.getElementById('importFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== 'object' || Object.keys(parsed).length === 0) {
+            throw new Error('Neplatný formát');
+          }
+          store = parsed;
+          if (!store[currentYear]) currentYear = Object.keys(store).sort()[0];
+          saveStore();
+          renderAll();
+          showToast('Dáta boli úspešne importované.');
+        } catch (err) {
+          showToast('Chyba: vybraný súbor nie je platná JSON záloha.', true);
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    // Obnoviť rok 2026
+    document.getElementById('btnReset2026').addEventListener('click', () => {
+      showConfirm(
+        'Obnoviť archívny rok 2026?',
+        'Všetky vaše úpravy v roku 2026 sa nahradia pôvodnými archívnymi dátami. Ostatné roky (2027+) zostanú nezmenené.',
+        () => {
+          store['2026'] = getSeed2026();
+          currentYear = '2026';
+          saveStore();
+          renderAll();
+          showToast('Rok 2026 bol obnovený z archívu.');
+        }
+      );
+    });
+
+    // Štart aplikácie
+    initCharts();
+    renderAll();
+  </script>
+</body>
+</html>
